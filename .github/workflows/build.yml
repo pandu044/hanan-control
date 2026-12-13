@@ -1,0 +1,61 @@
+name: Build APK from Zip
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Locate and Extract Zip
+        run: |
+          # 1. Cari semua file zip
+          ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then 
+            echo "❌ ERROR: File zip tidak ditemukan di repo!"
+            exit 1
+          fi
+          echo "✅ Menemukan file: $ZIP_FILE"
+          
+          # 2. Ekstrak
+          unzip -q "$ZIP_FILE" -d extracted
+          
+          # 3. Deteksi path folder android (antisipasi kalau zip dobel bungkus)
+          if [ -d "extracted/android" ]; then
+            echo "✅ Folder android ditemukan di root zip."
+          elif [ -d "extracted/Hanan-control/android" ]; then
+            echo "⚠️ Zip dobel bungkus. Menyesuaikan path..."
+            mv extracted/Hanan-control/* extracted/
+          else
+            echo "❌ ERROR: Folder 'android' tidak ditemukan di dalam zip!"
+            ls -la extracted
+            exit 1
+          fi
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        working-directory: extracted/android
+        run: |
+          # 4. Build tanpa butuh file gradlew
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanan-apk
+          path: extracted/android/app/build/outputs/apk/debug/app-debug.apk
