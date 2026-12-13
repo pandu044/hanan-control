@@ -1,11 +1,11 @@
 
-name: HANAN APK Build
+name: Android APK Build
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -32,20 +32,12 @@ jobs:
           sdkmanager "platforms;android-34"
           sdkmanager "build-tools;34.0.0"
 
-      - name: Setup Gradle 8.7
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-          validate-wrappers: false
 
-      - name: Check Project
-        run: |
-          test -f android/settings.gradle.kts
-          test -f android/build.gradle.kts
-          test -f android/app/build.gradle.kts
-          echo "Project structure OK"
-
-      - name: Build HANAN APK
+      - name: Build APK
         run: |
           gradle --no-daemon \
             -p android \
@@ -55,7 +47,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HANAN-APK
+          name: Android-APK
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           
