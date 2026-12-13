@@ -8,11 +8,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
       
       - name: Extract Zip
         run: |
-          unzip -q *.zip -d extracted
+          # Cari file zip apapun namanya
+          ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then 
+            echo "❌ ERROR: File zip tidak ditemukan!"
+            exit 1
+          fi
+          unzip -q "$ZIP_FILE" -d extracted
+          
+          # Deteksi path (kalau zip dobel bungkus)
+          if [ -d "extracted/android" ]; then
+            echo "Path OK"
+          elif [ -d "extracted/Hanan-control/android" ]; then
+            mv extracted/Hanan-control/* extracted/
+          fi
           
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -22,10 +36,16 @@ jobs:
           
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        
+
+      - name: Setup Gradle Wrapper Otomatis
+        run: |
+          # Install gradle dulu
+          sudo apt-get update && sudo apt-get install -y gradle
+          
       - name: Build APK
         working-directory: extracted/android
         run: |
+          # Bikin file gradlew secara instan
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
           ./gradlew assembleDebug
